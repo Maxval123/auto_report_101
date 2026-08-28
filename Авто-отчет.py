@@ -1,5 +1,6 @@
 # # Отчет по 101 форме ЦБ
 # ### Импорты
+from sqlalchemy import create_engine
 from pathlib import Path
 import pandas as pd
 from dbfread import DBF
@@ -205,8 +206,7 @@ df_final['Применяется'] = df_final['NUM_SC'].astype(str).str[:3].map(
 
 output_folder = Path(r"D:\Downloads\Исходные данные 101") # <------------ Сохранение сырых данных для нас в отдельную папку
 output_folder.mkdir(parents=True, exist_ok=True)
-df_merged.to_csv(output_folder / f"Исходные_данные_{actual_date}.csv", index=False, encoding='utf-8-sig')
-df_final.to_csv(output_folder / f"Активные_счета_{actual_date}.csv", index=False, encoding='utf-8-sig')
+df_merged.to_csv(output_folder / f"Исходные_данные.csv", index=False, encoding='utf-8-sig')
 
 
 # ## Данные ОБС
@@ -276,6 +276,16 @@ df_final = df_final[['REGN', 'NAME_B', 'NUM_SC', 'A_P', 'Применяется'
 df_final.columns = ['Рег.н.', 'Наименование банка', 'Код счета', 'Тип счета', 'Применяется', 'Дата', 'Исх. остаток (руб.)']
 result = df_101[['REGN', 'NAME_B', 'NUM_SC', 'A_P', 'Применяется', 'DT', 'IITG_RUB', 'Корректировка']]
 result.columns = ['Рег.н.', 'Наименование банка', 'Код счета', 'Тип счета', 'Применяется', 'Дата', 'Исх. остаток (руб.)', 'Исх. остаток - корректировка (руб.)']
+
+# Загрузка данных в superset
+market['Дата'] = market['Дата'].astype(str)
+res_db = result.merge(market, on='Дата', how='left')
+res_db['Дата'] = pd.to_datetime(res_db['Дата'])
+try:
+    engine = create_engine("postgresql://superset:superset@localhost:5432/superset")
+    res_db.to_sql('test_101', con=engine, if_exists='replace', index=False)
+except Exception as e:
+    print(f"Ошибка при загрузке данных: {e}")
 
 # ### РЫНОК ПО ДАННЫМ 101 БЕЗ КОРРЕКТИРОВКИ
 res_market_2 = result.groupby('Дата').agg({'Исх. остаток (руб.)': 'sum'}).reset_index()
