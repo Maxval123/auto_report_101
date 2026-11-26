@@ -281,11 +281,7 @@ result.columns = ['Рег.н.', 'Наименование банка', 'Код �
 market['Дата'] = market['Дата'].astype(str)
 res_db = result.merge(market, on='Дата', how='left')
 res_db['Дата'] = pd.to_datetime(res_db['Дата'])
-try:
-    engine = create_engine("postgresql://superset:superset@localhost:5432/superset")
-    res_db.to_sql('test_101', con=engine, if_exists='replace', index=False)
-except Exception as e:
-    print(f"Ошибка при загрузке данных: {e}")
+res_db.to_csv('form101.csv', index=False)
 
 # ### РЫНОК ПО ДАННЫМ 101 БЕЗ КОРРЕКТИРОВКИ
 res_market_2 = result.groupby('Дата').agg({'Исх. остаток (руб.)': 'sum'}).reset_index()
